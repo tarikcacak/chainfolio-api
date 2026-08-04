@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: 'postgres:16-alpine'
+    container_name: chainfolio-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-chainfolio}
+      POSTGRES_USER: ${POSTGRES_USER:-chainfolio}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chainfolio}
+    ports:
+      - '5434:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-chainfolio} -d ${POSTGRES_DB:-chainfolio}']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  pgadmin:
+    image: 'dpage/pgadmin4:latest'
+    container_name: chainfolio-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@chainfolio.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin}
+    ports:
+      - '5050:80'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+
+  app:
+    build: .
+    container_name: chainfolio-app
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: '5432'
+      POSTGRES_DB: ${POSTGRES_DB:-chainfolio}
+      POSTGRES_USER: ${POSTGRES_USER:-chainfolio}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chainfolio}
+      ALCHEMY_NETWORK: ${ALCHEMY_NETWORK:-eth-mainnet}
+      ALCHEMY_API_KEY: ${ALCHEMY_API_KEY}
+    ports:
+      - '8080:8080'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  pgadmin-data:

@@ -1,0 +1,3 @@
+alchemy:
+  network: eth-mainnet
+  api-key: test-key
