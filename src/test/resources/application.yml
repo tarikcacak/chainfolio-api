@@ -1,3 +1,20 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5434}/${POSTGRES_DB:chainfolio}
+    username: ${POSTGRES_USER:chainfolio}
+    password: ${POSTGRES_PASSWORD:chainfolio}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
 alchemy:
   network: eth-mainnet
   api-key: test-key

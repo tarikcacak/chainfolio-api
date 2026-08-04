@@ -49,7 +49,7 @@ class SnapshotServiceTest {
         given(portfolioMapper.toEntity(tokenDto)).willReturn(tokenEntity);
         given(tokenBalanceRepository.saveAll(List.of(tokenEntity))).willReturn(List.of(tokenEntity));
 
-        SavedSnapshot result = snapshotService.save(wallet, ethBalance, List.of(tokenDto));
+        SavedSnapshot result = snapshotService.save(wallet, ethBalance, new BigDecimal("15"), List.of(tokenDto));
 
         assertThat(result.snapshot()).isEqualTo(savedSnapshot);
         assertThat(result.tokenBalances()).containsExactly(tokenEntity);
@@ -65,7 +65,7 @@ class SnapshotServiceTest {
         given(portfolioSnapshotRepository.saveAndFlush(any(PortfolioSnapshot.class))).willReturn(savedSnapshot);
         given(tokenBalanceRepository.saveAll(List.of())).willReturn(List.of());
 
-        SavedSnapshot result = snapshotService.save(wallet, BigDecimal.ZERO, List.of());
+        SavedSnapshot result = snapshotService.save(wallet, BigDecimal.ZERO, null, List.of());
 
         assertThat(result.snapshot()).isEqualTo(savedSnapshot);
         assertThat(result.tokenBalances()).isEmpty();

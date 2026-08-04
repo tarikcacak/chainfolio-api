@@ -42,12 +42,29 @@ public class PortfolioService {
 
         Wallet wallet = findOrCreateWallet(walletAddress);
 
-        BigInteger ethBalanceWei = blockchainClient.getEthBalance(walletAddress);
+        BigDecimal ethBalance = toEther(blockchainClient.getEthBalance(walletAddress));
         List<TokenBalanceDto> tokenBalanceDtos = tokenService.getTokenBalances(walletAddress);
+        BigDecimal totalUsd = computeTotalUsd(ethBalance, tokenService.getEthUsdPrice(), tokenBalanceDtos);
 
-        SavedSnapshot saved = snapshotService.save(wallet, toEther(ethBalanceWei), tokenBalanceDtos);
+        SavedSnapshot saved = snapshotService.save(wallet, ethBalance, totalUsd, tokenBalanceDtos);
 
         return portfolioMapper.toDto(saved.snapshot(), saved.tokenBalances());
+    }
+
+    /**
+     * Sums whatever USD values are actually available; returns null only if nothing could be
+     * priced (pricing degrades gracefully rather than failing the whole snapshot, so this is a
+     * routine case, not an error). Assets that couldn't be priced are simply excluded from the
+     * total rather than assumed to be worth zero — the total is "at least this much", not exact.
+     */
+    private BigDecimal computeTotalUsd(BigDecimal ethBalance, BigDecimal ethUsdPrice, List<TokenBalanceDto> tokens) {
+        BigDecimal total = ethUsdPrice == null ? null : ethBalance.multiply(ethUsdPrice);
+        for (TokenBalanceDto token : tokens) {
+            if (token.valueUsd() != null) {
+                total = (total == null ? BigDecimal.ZERO : total).add(token.valueUsd());
+            }
+        }
+        return total;
     }
 
     @Transactional(readOnly = true)

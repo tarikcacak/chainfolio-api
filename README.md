@@ -39,12 +39,13 @@ flowchart TD
     WC --> WS["WalletService"]
     HC --> HS["HealthService"]
 
-    PS --> TS["TokenService<br/>(normalize + spam filter)"]
+    PS --> TS["TokenService<br/>(normalize + spam filter + pricing)"]
     PS --> SS["SnapshotService<br/>(persistence only)"]
     PS -->|"validate + ETH balance"| BC
     HS -->|"latest block"| BC
 
     TS --> BC["BlockchainClient"]
+    TS --> PR["PricingClient"]
 
     SS --> Repos[("Repositories")]
     WS --> Repos
@@ -52,11 +53,12 @@ flowchart TD
 
     BC -->|"JSON-RPC +<br/>enhanced APIs"| Web3j["Web3j"]
     Web3j --> Alchemy[("Alchemy")]
+    PR -->|"Prices API<br/>(REST)"| Alchemy
 
     Repos --> Postgres[("PostgreSQL")]
 ```
 
-Each layer has one job: controllers only handle HTTP, `PortfolioService` only orchestrates, `TokenService` only normalizes chain data into clean DTOs, `SnapshotService` only persists, and `BlockchainClient` is the only class that ever talks to Web3j or Alchemy.
+Each layer has one job: controllers only handle HTTP, `PortfolioService` only orchestrates, `TokenService` only normalizes chain data into clean DTOs (and merges in USD prices), `SnapshotService` only persists, and `BlockchainClient`/`PricingClient` are the only classes that ever talk to Alchemy — one over JSON-RPC via Web3j, the other over its separate REST Prices API.
 
 ### Data model
 
@@ -135,10 +137,7 @@ Built so far:
 - [x] Full test suite — controller, service, repository, and integration tests with Testcontainers
 - [x] Full containerization via Docker Compose
 - [x] API documentation (this README, Swagger)
-
-Not yet implemented:
-
-- [ ] **USD pricing** — `priceUsd` / `valueUsd` / `totalUsd` already exist in the schema and API responses but are always `null`; wiring up a price feed is the next piece of `TokenService`
+- [x] USD pricing — `priceUsd` / `valueUsd` (via Alchemy's Prices API, batched) and `totalUsd`
 
 ## Screenshots
 

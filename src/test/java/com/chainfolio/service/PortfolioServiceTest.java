@@ -89,7 +89,7 @@ class PortfolioServiceTest {
         given(blockchainClient.getEthBalance(WALLET_ADDRESS))
                 .willReturn(BigInteger.valueOf(1_500_000_000_000_000_000L));
         given(tokenService.getTokenBalances(WALLET_ADDRESS)).willReturn(tokenDtos);
-        given(snapshotService.save(eq(wallet), any(BigDecimal.class), eq(tokenDtos)))
+        given(snapshotService.save(eq(wallet), any(BigDecimal.class), any(), eq(tokenDtos)))
                 .willReturn(new SavedSnapshot(snapshot, tokenEntities));
         given(portfolioMapper.toDto(snapshot, tokenEntities)).willReturn(expectedDto);
 
@@ -99,8 +99,66 @@ class PortfolioServiceTest {
         verify(walletRepository, never()).save(any());
 
         ArgumentCaptor<BigDecimal> ethBalanceCaptor = ArgumentCaptor.forClass(BigDecimal.class);
-        verify(snapshotService).save(eq(wallet), ethBalanceCaptor.capture(), eq(tokenDtos));
+        verify(snapshotService).save(eq(wallet), ethBalanceCaptor.capture(), any(), eq(tokenDtos));
         assertThat(ethBalanceCaptor.getValue()).isEqualByComparingTo("1.5");
+    }
+
+    @Test
+    void captureSnapshotComputesTotalUsdFromEthAndTokenValues() {
+        Wallet wallet = Wallet.builder().id(UUID.randomUUID()).address(WALLET_ADDRESS).build();
+        PortfolioSnapshot snapshot = PortfolioSnapshot.builder().id(UUID.randomUUID()).wallet(wallet).build();
+        TokenBalanceDto priced =
+                new TokenBalanceDto(
+                        UUID.randomUUID(), "USDC", "0xc1", BigDecimal.TEN, new BigDecimal("1"), new BigDecimal("10"));
+        TokenBalanceDto unpriced =
+                new TokenBalanceDto(UUID.randomUUID(), "MYSTERY", "0xc2", BigDecimal.ONE, null, null);
+        List<TokenBalanceDto> tokenDtos = List.of(priced, unpriced);
+
+        given(blockchainClient.isValidAddress(WALLET_ADDRESS)).willReturn(true);
+        given(walletRepository.findByAddress(WALLET_ADDRESS)).willReturn(Optional.of(wallet));
+        // 2 ETH in wei
+        given(blockchainClient.getEthBalance(WALLET_ADDRESS))
+                .willReturn(BigInteger.valueOf(2_000_000_000_000_000_000L));
+        given(tokenService.getTokenBalances(WALLET_ADDRESS)).willReturn(tokenDtos);
+        given(tokenService.getEthUsdPrice()).willReturn(new BigDecimal("3000"));
+        given(snapshotService.save(eq(wallet), any(BigDecimal.class), any(), eq(tokenDtos)))
+                .willReturn(new SavedSnapshot(snapshot, List.of()));
+        given(portfolioMapper.toDto(snapshot, List.of()))
+                .willReturn(
+                        new PortfolioSnapshotDto(
+                                snapshot.getId(), wallet.getId(), WALLET_ADDRESS, BigDecimal.ZERO, null, null, List.of()));
+
+        portfolioService.captureSnapshot(WALLET_ADDRESS);
+
+        // total = 2 ETH * $3000 + $10 (priced token) = $6010; unpriced token contributes nothing
+        ArgumentCaptor<BigDecimal> totalUsdCaptor = ArgumentCaptor.forClass(BigDecimal.class);
+        verify(snapshotService).save(eq(wallet), any(BigDecimal.class), totalUsdCaptor.capture(), eq(tokenDtos));
+        assertThat(totalUsdCaptor.getValue()).isEqualByComparingTo("6010");
+    }
+
+    @Test
+    void captureSnapshotLeavesTotalUsdNullWhenNothingCouldBePriced() {
+        Wallet wallet = Wallet.builder().id(UUID.randomUUID()).address(WALLET_ADDRESS).build();
+        PortfolioSnapshot snapshot = PortfolioSnapshot.builder().id(UUID.randomUUID()).wallet(wallet).build();
+        List<TokenBalanceDto> tokenDtos = List.of();
+
+        given(blockchainClient.isValidAddress(WALLET_ADDRESS)).willReturn(true);
+        given(walletRepository.findByAddress(WALLET_ADDRESS)).willReturn(Optional.of(wallet));
+        given(blockchainClient.getEthBalance(WALLET_ADDRESS)).willReturn(BigInteger.ONE);
+        given(tokenService.getTokenBalances(WALLET_ADDRESS)).willReturn(tokenDtos);
+        given(tokenService.getEthUsdPrice()).willReturn(null);
+        given(snapshotService.save(eq(wallet), any(BigDecimal.class), any(), eq(tokenDtos)))
+                .willReturn(new SavedSnapshot(snapshot, List.of()));
+        given(portfolioMapper.toDto(snapshot, List.of()))
+                .willReturn(
+                        new PortfolioSnapshotDto(
+                                snapshot.getId(), wallet.getId(), WALLET_ADDRESS, BigDecimal.ZERO, null, null, List.of()));
+
+        portfolioService.captureSnapshot(WALLET_ADDRESS);
+
+        ArgumentCaptor<BigDecimal> totalUsdCaptor = ArgumentCaptor.forClass(BigDecimal.class);
+        verify(snapshotService).save(eq(wallet), any(BigDecimal.class), totalUsdCaptor.capture(), eq(tokenDtos));
+        assertThat(totalUsdCaptor.getValue()).isNull();
     }
 
     @Test
@@ -113,7 +171,7 @@ class PortfolioServiceTest {
         given(walletRepository.save(any(Wallet.class))).willReturn(newWallet);
         given(blockchainClient.getEthBalance(WALLET_ADDRESS)).willReturn(BigInteger.ZERO);
         given(tokenService.getTokenBalances(WALLET_ADDRESS)).willReturn(List.of());
-        given(snapshotService.save(eq(newWallet), any(BigDecimal.class), eq(List.of())))
+        given(snapshotService.save(eq(newWallet), any(BigDecimal.class), any(), eq(List.of())))
                 .willReturn(new SavedSnapshot(snapshot, List.of()));
         given(portfolioMapper.toDto(snapshot, List.of()))
                 .willReturn(

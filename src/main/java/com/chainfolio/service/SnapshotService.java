@@ -23,17 +23,18 @@ public class SnapshotService {
     private final PortfolioMapper portfolioMapper;
 
     @Transactional
-    SavedSnapshot save(Wallet wallet, BigDecimal ethBalance, List<TokenBalanceDto> tokenBalanceDtos) {
-        PortfolioSnapshot snapshot = savePortfolio(wallet, ethBalance);
+    SavedSnapshot save(
+            Wallet wallet, BigDecimal ethBalance, BigDecimal totalUsd, List<TokenBalanceDto> tokenBalanceDtos) {
+        PortfolioSnapshot snapshot = savePortfolio(wallet, ethBalance, totalUsd);
         List<TokenBalance> tokenBalances = saveTokens(snapshot, tokenBalanceDtos);
         return new SavedSnapshot(snapshot, tokenBalances);
     }
 
-    private PortfolioSnapshot savePortfolio(Wallet wallet, BigDecimal ethBalance) {
+    private PortfolioSnapshot savePortfolio(Wallet wallet, BigDecimal ethBalance, BigDecimal totalUsd) {
         // saveAndFlush so the generated id and @CreationTimestamp are populated on the returned
         // instance immediately, rather than only becoming visible once the transaction commits.
         return portfolioSnapshotRepository.saveAndFlush(
-                PortfolioSnapshot.builder().wallet(wallet).ethBalance(ethBalance).build());
+                PortfolioSnapshot.builder().wallet(wallet).ethBalance(ethBalance).totalUsd(totalUsd).build());
     }
 
     private List<TokenBalance> saveTokens(PortfolioSnapshot snapshot, List<TokenBalanceDto> tokenBalanceDtos) {

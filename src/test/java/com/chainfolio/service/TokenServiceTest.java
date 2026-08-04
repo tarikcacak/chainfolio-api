@@ -1,13 +1,18 @@
 package com.chainfolio.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.lenient;
 
 import com.chainfolio.blockchain.BlockchainClient;
+import com.chainfolio.blockchain.pricing.PricingClient;
 import com.chainfolio.blockchain.RawTokenBalance;
 import com.chainfolio.dto.TokenBalanceDto;
+import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,12 +25,15 @@ class TokenServiceTest {
     private static final String WALLET = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
 
     @Mock private BlockchainClient blockchainClient;
+    @Mock private PricingClient pricingClient;
 
     private TokenService tokenService;
 
     @BeforeEach
     void setUp() {
-        tokenService = new TokenService(blockchainClient);
+        tokenService = new TokenService(blockchainClient, pricingClient);
+        // Default: no prices found. Individual tests override this when pricing itself is under test.
+        lenient().when(pricingClient.getUsdPrices(any())).thenReturn(Map.of());
     }
 
     @Test
@@ -77,5 +85,36 @@ class TokenServiceTest {
                                         "0xok", "OK", BigInteger.TEN.pow(25).subtract(BigInteger.ONE), 5)));
 
         assertThat(tokenService.getTokenBalances(WALLET)).hasSize(1);
+    }
+
+    @Test
+    void mergesUsdPricesIntoBalancesCaseInsensitively() {
+        given(blockchainClient.getTokenBalances(WALLET))
+                .willReturn(List.of(new RawTokenBalance("0xContract", "USDC", BigInteger.valueOf(2_000_000), 6)));
+        given(pricingClient.getUsdPrices(List.of("0xContract")))
+                .willReturn(Map.of("0xcontract", new BigDecimal("1.00")));
+
+        TokenBalanceDto dto = tokenService.getTokenBalances(WALLET).get(0);
+
+        assertThat(dto.priceUsd()).isEqualByComparingTo("1.00");
+        assertThat(dto.valueUsd()).isEqualByComparingTo("2.00");
+    }
+
+    @Test
+    void leavesPriceAndValueNullWhenTokenHasNoPrice() {
+        given(blockchainClient.getTokenBalances(WALLET))
+                .willReturn(List.of(new RawTokenBalance("0xcontract", "MYSTERY", BigInteger.ONE, 0)));
+
+        TokenBalanceDto dto = tokenService.getTokenBalances(WALLET).get(0);
+
+        assertThat(dto.priceUsd()).isNull();
+        assertThat(dto.valueUsd()).isNull();
+    }
+
+    @Test
+    void getEthUsdPriceDelegatesToPricingClient() {
+        given(pricingClient.getEthUsdPrice()).willReturn(new BigDecimal("3000"));
+
+        assertThat(tokenService.getEthUsdPrice()).isEqualByComparingTo("3000");
     }
 }
