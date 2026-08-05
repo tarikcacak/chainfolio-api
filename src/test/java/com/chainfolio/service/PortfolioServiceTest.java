@@ -91,7 +91,8 @@ class PortfolioServiceTest {
         given(tokenService.getTokenBalances(WALLET_ADDRESS)).willReturn(tokenDtos);
         given(snapshotService.save(eq(wallet), any(BigDecimal.class), any(), eq(tokenDtos)))
                 .willReturn(new SavedSnapshot(snapshot, tokenEntities));
-        given(portfolioMapper.toDto(snapshot, tokenEntities)).willReturn(expectedDto);
+        given(portfolioMapper.mergeWithEnrichment(tokenEntities, tokenDtos)).willReturn(List.of());
+        given(portfolioMapper.toSnapshotDto(snapshot, List.of())).willReturn(expectedDto);
 
         PortfolioSnapshotDto result = portfolioService.captureSnapshot(WALLET_ADDRESS);
 
@@ -109,9 +110,16 @@ class PortfolioServiceTest {
         PortfolioSnapshot snapshot = PortfolioSnapshot.builder().id(UUID.randomUUID()).wallet(wallet).build();
         TokenBalanceDto priced =
                 new TokenBalanceDto(
-                        UUID.randomUUID(), "USDC", "0xc1", BigDecimal.TEN, new BigDecimal("1"), new BigDecimal("10"));
+                        UUID.randomUUID(),
+                        "USDC",
+                        null,
+                        "0xc1",
+                        BigDecimal.TEN,
+                        new BigDecimal("1"),
+                        new BigDecimal("10"),
+                        null);
         TokenBalanceDto unpriced =
-                new TokenBalanceDto(UUID.randomUUID(), "MYSTERY", "0xc2", BigDecimal.ONE, null, null);
+                new TokenBalanceDto(UUID.randomUUID(), "MYSTERY", null, "0xc2", BigDecimal.ONE, null, null, null);
         List<TokenBalanceDto> tokenDtos = List.of(priced, unpriced);
 
         given(blockchainClient.isValidAddress(WALLET_ADDRESS)).willReturn(true);
@@ -123,10 +131,6 @@ class PortfolioServiceTest {
         given(tokenService.getEthUsdPrice()).willReturn(new BigDecimal("3000"));
         given(snapshotService.save(eq(wallet), any(BigDecimal.class), any(), eq(tokenDtos)))
                 .willReturn(new SavedSnapshot(snapshot, List.of()));
-        given(portfolioMapper.toDto(snapshot, List.of()))
-                .willReturn(
-                        new PortfolioSnapshotDto(
-                                snapshot.getId(), wallet.getId(), WALLET_ADDRESS, BigDecimal.ZERO, null, null, List.of()));
 
         portfolioService.captureSnapshot(WALLET_ADDRESS);
 
@@ -149,10 +153,6 @@ class PortfolioServiceTest {
         given(tokenService.getEthUsdPrice()).willReturn(null);
         given(snapshotService.save(eq(wallet), any(BigDecimal.class), any(), eq(tokenDtos)))
                 .willReturn(new SavedSnapshot(snapshot, List.of()));
-        given(portfolioMapper.toDto(snapshot, List.of()))
-                .willReturn(
-                        new PortfolioSnapshotDto(
-                                snapshot.getId(), wallet.getId(), WALLET_ADDRESS, BigDecimal.ZERO, null, null, List.of()));
 
         portfolioService.captureSnapshot(WALLET_ADDRESS);
 
@@ -173,10 +173,6 @@ class PortfolioServiceTest {
         given(tokenService.getTokenBalances(WALLET_ADDRESS)).willReturn(List.of());
         given(snapshotService.save(eq(newWallet), any(BigDecimal.class), any(), eq(List.of())))
                 .willReturn(new SavedSnapshot(snapshot, List.of()));
-        given(portfolioMapper.toDto(snapshot, List.of()))
-                .willReturn(
-                        new PortfolioSnapshotDto(
-                                snapshot.getId(), newWallet.getId(), WALLET_ADDRESS, BigDecimal.ZERO, null, null, List.of()));
 
         portfolioService.captureSnapshot(WALLET_ADDRESS);
 

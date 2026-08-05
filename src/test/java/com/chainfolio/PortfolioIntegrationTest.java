@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
 import com.chainfolio.blockchain.BlockchainClient;
-import com.chainfolio.blockchain.pricing.PricingClient;
 import com.chainfolio.blockchain.RawTokenBalance;
 import com.chainfolio.dto.PortfolioResponse;
 import com.chainfolio.dto.PortfolioSnapshotSummaryDto;
+import com.chainfolio.pricing.PricingService;
 import java.math.BigInteger;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -22,10 +22,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
  * Full stack: real controllers, services, mapper and Postgres (via Testcontainers). BlockchainClient
- * and PricingClient are mocked — a permanent test suite shouldn't depend on live Alchemy/network
- * access. PricingClient is left unstubbed deliberately: Mockito returns empty collections (not
- * null) by default for unstubbed Map/List-returning methods, which is exactly the "nothing priced"
- * case TokenService already handles gracefully.
+ * and PricingService are mocked — a permanent test suite shouldn't depend on live Alchemy/CoinGecko
+ * network access. PricingService is left unstubbed deliberately: Mockito returns empty collections
+ * (not null) by default for unstubbed Map/List-returning methods, which is exactly the "nothing
+ * priced" case TokenService already handles gracefully.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
@@ -38,7 +38,7 @@ class PortfolioIntegrationTest {
 
     @MockitoBean private BlockchainClient blockchainClient;
 
-    @MockitoBean private PricingClient pricingClient;
+    @MockitoBean private PricingService pricingService;
 
     @Test
     void refreshThenLookupThenHistoryFlowWorksEndToEnd() {

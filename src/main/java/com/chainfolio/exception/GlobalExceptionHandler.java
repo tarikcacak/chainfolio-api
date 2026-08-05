@@ -23,6 +23,12 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse("WALLET_NOT_FOUND", e.getMessage()));
     }
 
+    @ExceptionHandler(TokenNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleTokenNotFound(TokenNotFoundException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ErrorResponse("TOKEN_NOT_FOUND", e.getMessage()));
+    }
+
     @ExceptionHandler(RpcTimeoutException.class)
     public ResponseEntity<ErrorResponse> handleRpcTimeout(RpcTimeoutException e) {
         return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT)
@@ -33,6 +39,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleBlockchainFailure(BlockchainException e) {
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                 .body(new ErrorResponse("ALCHEMY_UNAVAILABLE", e.getMessage()));
+    }
+
+    @ExceptionHandler(CoinGeckoException.class)
+    public ResponseEntity<ErrorResponse> handleCoinGeckoFailure(CoinGeckoException e) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(new ErrorResponse("COINGECKO_UNAVAILABLE", e.getMessage()));
     }
 
     @ExceptionHandler(DataAccessException.class)

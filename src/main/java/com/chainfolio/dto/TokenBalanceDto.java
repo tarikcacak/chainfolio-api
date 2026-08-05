@@ -6,7 +6,9 @@ import java.util.UUID;
 public record TokenBalanceDto(
         UUID id,
         String symbol,
+        String name,
         String contract,
         BigDecimal balance,
         BigDecimal priceUsd,
-        BigDecimal valueUsd) {}
+        BigDecimal valueUsd,
+        String iconUrl) {}

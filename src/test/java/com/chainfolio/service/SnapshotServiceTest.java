@@ -39,7 +39,8 @@ class SnapshotServiceTest {
     void saveFlushesPortfolioThenAttachesAndSavesTokens() {
         Wallet wallet = Wallet.builder().id(UUID.randomUUID()).address("0xabc").build();
         BigDecimal ethBalance = new BigDecimal("1.5");
-        TokenBalanceDto tokenDto = new TokenBalanceDto(null, "USDC", "0xcontract", BigDecimal.TEN, null, null);
+        TokenBalanceDto tokenDto =
+                new TokenBalanceDto(null, "USDC", null, "0xcontract", BigDecimal.TEN, null, null, null);
         TokenBalance tokenEntity =
                 TokenBalance.builder().symbol("USDC").contract("0xcontract").balance(BigDecimal.TEN).build();
         PortfolioSnapshot savedSnapshot =

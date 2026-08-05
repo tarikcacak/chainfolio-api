@@ -102,6 +102,13 @@ class PortfolioControllerTest {
                 Instant.now(),
                 List.of(
                         new TokenBalanceDto(
-                                UUID.randomUUID(), "USDC", "0xcontract", new BigDecimal("100"), null, null)));
+                                UUID.randomUUID(),
+                                "USDC",
+                                null,
+                                "0xcontract",
+                                new BigDecimal("100"),
+                                null,
+                                null,
+                                null)));
     }
 }

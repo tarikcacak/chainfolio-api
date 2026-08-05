@@ -13,7 +13,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Responsible only for persistence — no blockchain calls, no validation, no orchestration. */
 @Service
 @RequiredArgsConstructor
 public class SnapshotService {
@@ -31,8 +30,6 @@ public class SnapshotService {
     }
 
     private PortfolioSnapshot savePortfolio(Wallet wallet, BigDecimal ethBalance, BigDecimal totalUsd) {
-        // saveAndFlush so the generated id and @CreationTimestamp are populated on the returned
-        // instance immediately, rather than only becoming visible once the transaction commits.
         return portfolioSnapshotRepository.saveAndFlush(
                 PortfolioSnapshot.builder().wallet(wallet).ethBalance(ethBalance).totalUsd(totalUsd).build());
     }

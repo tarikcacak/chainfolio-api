@@ -47,16 +47,12 @@ public class PortfolioService {
         BigDecimal totalUsd = computeTotalUsd(ethBalance, tokenService.getEthUsdPrice(), tokenBalanceDtos);
 
         SavedSnapshot saved = snapshotService.save(wallet, ethBalance, totalUsd, tokenBalanceDtos);
+        List<TokenBalanceDto> finalTokenDtos =
+                portfolioMapper.mergeWithEnrichment(saved.tokenBalances(), tokenBalanceDtos);
 
-        return portfolioMapper.toDto(saved.snapshot(), saved.tokenBalances());
+        return portfolioMapper.toSnapshotDto(saved.snapshot(), finalTokenDtos);
     }
 
-    /**
-     * Sums whatever USD values are actually available; returns null only if nothing could be
-     * priced (pricing degrades gracefully rather than failing the whole snapshot, so this is a
-     * routine case, not an error). Assets that couldn't be priced are simply excluded from the
-     * total rather than assumed to be worth zero — the total is "at least this much", not exact.
-     */
     private BigDecimal computeTotalUsd(BigDecimal ethBalance, BigDecimal ethUsdPrice, List<TokenBalanceDto> tokens) {
         BigDecimal total = ethUsdPrice == null ? null : ethBalance.multiply(ethUsdPrice);
         for (TokenBalanceDto token : tokens) {

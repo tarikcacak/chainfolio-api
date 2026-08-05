@@ -32,8 +32,6 @@ public class HealthService {
             walletRepository.count();
             databaseStatus = "UP";
         } catch (RuntimeException e) {
-            // Broad on purpose: a broken connection pool can surface as CannotCreateTransactionException,
-            // which is a sibling of DataAccessException, not a subtype — a health check must never throw.
             log.warn("Database health check failed: {}", e.getMessage());
             databaseStatus = "DOWN";
         }
