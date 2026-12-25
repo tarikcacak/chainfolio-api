@@ -16,7 +16,7 @@ A Spring Boot REST API that tracks ETH and ERC-20 token balances for any Ethereu
 
 | | |
 |---|---|
-| Language / runtime | Java 21, Spring Boot 4.1 |
+| Language / runtime | Java 21, Spring Boot 4.1. |
 | Persistence | PostgreSQL, Spring Data JPA, Flyway migrations |
 | Blockchain | [Web3j](https://github.com/web3j/web3j) + Alchemy (JSON-RPC and enhanced APIs) |
 | Pricing | [CoinGecko](https://www.coingecko.com) (`/coins/list`, `/coins/markets`) |
